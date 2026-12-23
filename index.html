@@ -109,10 +109,10 @@
 <body class="bg-slate-100 text-slate-800 min-h-screen antialiased">
 
   <!-- Contenedor principal -->
-  <div class="max-w-7xl mx-auto px-4 sm:px-6 py-5 space-y-5">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 py-5 space-y-4">
 
     <!-- Cabecera / Rotulado obligatorio -->
-    <header class="bg-slate-900 text-white rounded-2xl p-5 shadow-lg border border-slate-700 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+    <header class="bg-slate-900 text-white rounded-2xl p-5 shadow-lg border border-slate-700 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
       <div>
         <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-400/20 text-amber-300 text-xs font-bold uppercase tracking-wider mb-2 border border-amber-400/30">
           <span class="w-2 h-2 rounded-full bg-amber-400"></span>
@@ -122,12 +122,12 @@
           Línea de Montaje de Barras de Transmisión: Etiqueta → M1 → M2 → M3 → M4
         </h1>
         <p class="text-slate-300 text-sm mt-1">
-          v5: <em>Interlocks</em> M1→M2, M2→M3 y M3→M4, marca visual de <em>bypass</em> en M2, <em>handshake</em> de seguridad RFID en M4 (con cuarentena/reintento) y <em>reset</em> solo en modo RFID.
+          Trazabilidad con <strong>RFID de proximidad</strong>: <em>interlocks</em> M1→M2, M2→M3 y M3→M4, marca visual de <em>bypass</em> y reseteo automático del tag al cerrar ciclo en M4.
         </p>
       </div>
 
       <!-- Leyenda rápida de colores -->
-      <div class="flex flex-wrap gap-2 text-xs font-semibold">
+      <div class="flex flex-wrap gap-2 text-xs font-semibold shrink-0">
         <span class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-800 border border-slate-700">
           <span class="w-3 h-3 rounded-full bg-blue-500"></span> Registrada
         </span>
@@ -154,43 +154,296 @@
             SISTEMA EN ESPERA — Sin alarmas activas
           </p>
           <p id="alarm-desc" class="text-xs sm:text-sm opacity-90">
-            Pulsa los botones paso a paso o usa un escenario rápido de demo para lanzar BARRA-104 y BARRA-105 hasta M4.
+            Inicia una demo desde la pestaña Guiado o controla BARRA-104 paso a paso desde Técnica.
           </p>
         </div>
       </div>
       <div class="flex flex-wrap items-center gap-2 text-xs font-bold shrink-0">
-        <span class="px-3 py-1.5 rounded-lg bg-white/80 border border-slate-200 text-slate-700" id="active-count-badge">
+        <span class="px-3 py-1.5 rounded-lg bg-white/90 border border-slate-200 text-slate-700" id="active-count-badge">
           Barras activas: 0
         </span>
-        <button id="btn-toggle-carrier" type="button" class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white border border-slate-700 transition">
-          🧩 Modo: Pegatina única
-        </button>
       </div>
     </section>
 
-    <!-- Estado de Soportes RFID (Visible siempre en modo RFID) -->
-    <section id="rfid-pool-panel" class="hidden bg-indigo-50/70 rounded-2xl p-3.5 border border-indigo-200 shadow-sm">
-      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2.5">
+    <!-- Estado de Soportes RFID de proximidad (Siempre visible) -->
+    <section id="rfid-pool-panel" class="bg-indigo-50/80 rounded-2xl p-3.5 border border-indigo-200 shadow-sm">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-2.5">
         <div class="flex flex-col gap-0.5">
           <div class="flex items-center gap-2 flex-wrap">
-            <span class="text-sm font-extrabold text-indigo-900">📡 Soportes Físicos RFID (Handshake de Seguridad)</span>
-            <span class="text-[11px] font-medium text-indigo-700">Exige persistencia/buffer IT + confirmación de borrado del tag antes de liberar.</span>
+            <span class="text-sm font-extrabold text-indigo-950">📡 Soportes RFID de proximidad (Reset automático en M4)</span>
+            <span class="text-[11px] font-medium text-indigo-700">Al cerrar ciclo en M4, se valida persistencia IT + borrado del tag y el soporte vuelve a quedar libre.</span>
           </div>
-          <div id="rfid-pool-badges" class="flex flex-wrap gap-2 text-xs font-bold mt-1"></div>
+          <div id="rfid-pool-badges" class="flex flex-wrap gap-2 text-xs font-bold mt-1.5"></div>
         </div>
-        <div class="flex flex-wrap items-center gap-2 text-xs font-bold shrink-0">
-          <button id="btn-toggle-rfid-fault" type="button" class="px-3 py-1.5 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-300 transition">
+        <div class="text-[11px] font-semibold text-indigo-800 bg-white/70 border border-indigo-200 rounded-xl px-3 py-1.5 shrink-0">
+          Pool activo: <strong>3 tags</strong> (TAG-01..03)
+        </div>
+      </div>
+    </section>
+
+    <!-- Navegación por 3 pestañas (Segmented Control) — Justo encima de las estaciones -->
+    <nav aria-label="Navegación del simulador" class="bg-slate-200/80 p-1 rounded-2xl grid grid-cols-3 gap-1 shadow-inner border border-slate-200">
+      <button type="button" data-tab="guiado" class="tab-btn flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold transition bg-white text-slate-900 shadow-sm">
+        <span>▶️</span>
+        <span>Guiado</span>
+      </button>
+      <button type="button" data-tab="tecnica" class="tab-btn flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold transition text-slate-600 hover:text-slate-900 hover:bg-white/50">
+        <span>🔧</span>
+        <span>Técnica</span>
+      </button>
+      <button type="button" data-tab="historico" class="tab-btn flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold transition text-slate-600 hover:text-slate-900 hover:bg-white/50">
+        <span>📋</span>
+        <span>Histórico</span>
+        <span id="tab-history-count" class="px-1.5 py-0.5 rounded-full text-[10px] font-extrabold bg-slate-200 text-slate-700">0</span>
+      </button>
+    </nav>
+
+    <!-- CONTENIDO PESTAÑA 1: GUIADO (Activa por defecto) -->
+    <section id="tab-panel-guiado" class="tab-panel bg-white rounded-2xl p-5 shadow-md border border-slate-200 space-y-5">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div>
+          <h2 class="font-extrabold text-slate-900 text-base">Demos guiadas paso a paso</h2>
+          <p class="text-xs text-slate-500">Ejecuta un escenario completo automático para observar los <em>interlocks</em>, la comunicación con el Servidor IT y el reset automático del RFID al salir de M4.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 shrink-0">
+          <button id="btn-pause-demo" type="button" disabled class="px-3.5 py-2 rounded-xl bg-amber-100 hover:bg-amber-200 disabled:opacity-40 disabled:pointer-events-none text-amber-950 text-xs font-bold transition shadow-sm border border-amber-300">
+            ⏸ Pausar demo
+          </button>
+          <button id="btn-step-demo" type="button" disabled class="px-3.5 py-2 rounded-xl bg-indigo-100 hover:bg-indigo-200 disabled:opacity-40 disabled:pointer-events-none text-indigo-950 text-xs font-bold transition shadow-sm border border-indigo-300">
+            ⏭ Siguiente paso
+          </button>
+          <button type="button" data-reset-sim class="px-4 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 active:scale-[0.98] text-slate-800 text-xs font-bold transition shadow-sm border border-slate-300">
+            ↺ Reset simulación
+          </button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <!-- Tarjeta Demo 1: Caso OK -->
+        <article class="rounded-2xl border border-emerald-200 bg-emerald-50/50 p-4 flex flex-col justify-between gap-4">
+          <div class="space-y-3">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-emerald-100 text-emerald-800 border border-emerald-200">
+                  Flujo nominal
+                </span>
+                <h3 class="font-extrabold text-slate-900 text-sm sm:text-base mt-1">Caso OK completo (BARRA-104 → M4)</h3>
+              </div>
+              <span class="text-xs font-mono text-emerald-700 bg-white px-2 py-1 rounded-lg border border-emerald-200">~7.6 s</span>
+            </div>
+            <ol class="text-xs text-slate-700 space-y-1.5 list-none">
+              <li class="flex items-center gap-2"><span class="w-5 h-5 rounded-full bg-blue-100 text-blue-800 font-bold flex items-center justify-center text-[10px] shrink-0">1</span> Lectura de <strong>BARRA-104</strong> y asignación de soporte RFID libre.</li>
+              <li class="flex items-center gap-2"><span class="w-5 h-5 rounded-full bg-emerald-100 text-emerald-800 font-bold flex items-center justify-center text-[10px] shrink-0">2</span> <strong>M1 Empuje OK</strong> (12.4°) → Bit M1 = 1.</li>
+              <li class="flex items-center gap-2"><span class="w-5 h-5 rounded-full bg-indigo-100 text-indigo-800 font-bold flex items-center justify-center text-[10px] shrink-0">3</span> <strong>M2 Engrase OK</strong> (3.2 ml) → Bit M2 = 1.</li>
+              <li class="flex items-center gap-2"><span class="w-5 h-5 rounded-full bg-teal-100 text-teal-800 font-bold flex items-center justify-center text-[10px] shrink-0">4</span> <strong>M3 Torque OK</strong> (42 Nm) → Bit M3 = 1.</li>
+              <li class="flex items-center gap-2"><span class="w-5 h-5 rounded-full bg-sky-100 text-sky-800 font-bold flex items-center justify-center text-[10px] shrink-0">5</span> <strong>M4 Salida OK</strong> y <strong>reset automático</strong> del soporte RFID.</li>
+            </ol>
+          </div>
+          <button type="button" data-preset="ok-104" class="preset-btn w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white text-xs sm:text-sm font-bold shadow transition">
+            ▶ Demo: Caso OK (104 → M4)
+          </button>
+        </article>
+
+        <!-- Tarjeta Demo 2: Bloqueo + Retrabajo -->
+        <article class="rounded-2xl border border-amber-200 bg-amber-50/50 p-4 flex flex-col justify-between gap-4">
+          <div class="space-y-3">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-amber-100 text-amber-900 border border-amber-200">
+                  Interlocks + Retrabajo
+                </span>
+                <h3 class="font-extrabold text-slate-900 text-sm sm:text-base mt-1">Bloqueo y retrabajo (BARRA-105 → M4)</h3>
+              </div>
+              <span class="text-xs font-mono text-amber-800 bg-white px-2 py-1 rounded-lg border border-amber-200">~15.6 s</span>
+            </div>
+            <ol class="text-xs text-slate-700 space-y-1.5 list-none">
+              <li class="flex items-center gap-2"><span class="w-5 h-5 rounded-full bg-blue-100 text-blue-800 font-bold flex items-center justify-center text-[10px] shrink-0">1</span> Lectura de <strong>BARRA-105</strong> y asignación de soporte RFID.</li>
+              <li class="flex items-center gap-2"><span class="w-5 h-5 rounded-full bg-red-100 text-red-800 font-bold flex items-center justify-center text-[10px] shrink-0">2</span> <strong>M1 NOK</strong> (4.1°) → intento en M2 queda <strong>bloqueado</strong>.</li>
+              <li class="flex items-center gap-2"><span class="w-5 h-5 rounded-full bg-amber-100 text-amber-900 font-bold flex items-center justify-center text-[10px] shrink-0">3</span> <strong>Retrabajo M1 OK</strong> (12.6°) → desbloquea M2 (3.0 ml).</li>
+              <li class="flex items-center gap-2"><span class="w-5 h-5 rounded-full bg-red-100 text-red-800 font-bold flex items-center justify-center text-[10px] shrink-0">4</span> <strong>M3 NOK</strong> (18 Nm) → intento en M4 queda <strong>bloqueado</strong>.</li>
+              <li class="flex items-center gap-2"><span class="w-5 h-5 rounded-full bg-sky-100 text-sky-800 font-bold flex items-center justify-center text-[10px] shrink-0">5</span> <strong>Retrabajo M3 OK</strong> (41 Nm) → M4 cierra y <strong>libera RFID</strong>.</li>
+            </ol>
+          </div>
+          <button type="button" data-preset="lock-rework-105" class="preset-btn w-full py-2.5 px-4 rounded-xl bg-amber-500 hover:bg-amber-600 active:scale-[0.99] text-slate-950 text-xs sm:text-sm font-bold shadow transition">
+            ▶ Demo: Bloqueo + Retrabajo (105 → M4)
+          </button>
+        </article>
+
+        <!-- Tarjeta Demo 3: Salto M1 → M3 (sin pasar por M2) -->
+        <article class="rounded-2xl border border-rose-200 bg-rose-50/50 p-4 flex flex-col justify-between gap-4">
+          <div class="space-y-3">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-rose-100 text-rose-800 border border-rose-200">
+                  Interlock M2→M3
+                </span>
+                <h3 class="font-extrabold text-slate-900 text-sm sm:text-base mt-1">Salto M1 → M3 (sin pasar por M2)</h3>
+              </div>
+              <span class="text-xs font-mono text-rose-800 bg-white px-2 py-1 rounded-lg border border-rose-200">~10.2 s</span>
+            </div>
+            <ol class="text-xs text-slate-700 space-y-1.5 list-none">
+              <li class="flex items-center gap-2"><span class="w-5 h-5 rounded-full bg-blue-100 text-blue-800 font-bold flex items-center justify-center text-[10px] shrink-0">1</span> Lectura de <strong>BARRA-104</strong> y asignación de soporte RFID.</li>
+              <li class="flex items-center gap-2"><span class="w-5 h-5 rounded-full bg-emerald-100 text-emerald-800 font-bold flex items-center justify-center text-[10px] shrink-0">2</span> <strong>M1 OK</strong> (12.4°) → Bit M1 = 1.</li>
+              <li class="flex items-center gap-2"><span class="w-5 h-5 rounded-full bg-red-100 text-red-800 font-bold flex items-center justify-center text-[10px] shrink-0">3</span> Intento directo en <strong>M3</strong> → <strong>BLOQUEO_M3</strong> (Bit M2 != 1).</li>
+              <li class="flex items-center gap-2"><span class="w-5 h-5 rounded-full bg-indigo-100 text-indigo-800 font-bold flex items-center justify-center text-[10px] shrink-0">4</span> Recuperación: pasa por <strong>M2 OK</strong> (3.2 ml) → Bit M2 = 1.</li>
+              <li class="flex items-center gap-2"><span class="w-5 h-5 rounded-full bg-sky-100 text-sky-800 font-bold flex items-center justify-center text-[10px] shrink-0">5</span> <strong>M3 OK</strong> (42 Nm) → M4 cierra y <strong>libera RFID</strong>.</li>
+            </ol>
+          </div>
+          <button type="button" data-preset="skip-m2-104" class="preset-btn w-full py-2.5 px-4 rounded-xl bg-rose-600 hover:bg-rose-700 active:scale-[0.99] text-white text-xs sm:text-sm font-bold shadow transition">
+            ▶ Demo: Salto M1 → M3 (sin M2)
+          </button>
+        </article>
+      </div>
+    </section>
+
+    <!-- CONTENIDO PESTAÑA 2: TÉCNICA (Solo BARRA-104) -->
+    <section id="tab-panel-tecnica" class="tab-panel hidden bg-white rounded-2xl p-5 shadow-md border border-slate-200 space-y-4">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+        <div>
+          <h2 class="font-extrabold text-slate-900 text-base">Control técnico paso a paso — Solo BARRA-104</h2>
+          <p class="text-xs text-slate-500">Opera manualmente la pieza <strong>BARRA-104</strong> en cada estación y prueba escenarios de fallo, mantenimiento y handshake RFID.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="btn-toggle-rfid-fault" type="button" class="px-3 py-1.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-300 text-xs font-bold transition">
             🛡️ Fallo escritura RFID: OFF
           </button>
-          <button id="btn-retry-rfid" type="button" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white transition">
+          <button id="btn-retry-rfid" type="button" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition">
             ↻ Reintentar / Liberar Cuarentena
           </button>
+          <button type="button" data-reset-sim class="px-3 py-1.5 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 border border-slate-300 text-xs font-bold transition">
+            ↺ Reset simulación
+          </button>
         </div>
+      </div>
+
+      <!-- Flujo manual BARRA-104 (5 columnas) -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+        <!-- Columna 1: Lectura -->
+        <div class="space-y-2 p-3 rounded-xl bg-blue-50/70 border border-blue-200">
+          <div class="text-[11px] font-bold uppercase tracking-wider text-blue-700">1. Lectura de Etiqueta</div>
+          <button data-action="scan-104" class="action-btn w-full py-2.5 px-3 rounded-xl bg-blue-600 hover:bg-blue-700 active:scale-[0.98] text-white text-xs font-bold shadow transition text-left">
+            1. Leer BARRA-104
+          </button>
+          <p class="text-[10px] text-blue-900/80 leading-snug pt-0.5">
+            Asigna automáticamente un soporte RFID libre del pool.
+          </p>
+        </div>
+
+        <!-- Columna 2: M1 -->
+        <div class="space-y-2 p-3 rounded-xl bg-slate-50 border border-slate-200">
+          <div class="text-[11px] font-bold uppercase tracking-wider text-slate-600">2. M1 (Empuje)</div>
+          <button data-action="m1-104-ok" class="action-btn w-full py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-white text-xs font-bold shadow transition text-left">
+            2a. M1 OK 104 (12.4°)
+          </button>
+          <button data-action="m1-104-nok" class="action-btn w-full py-2 px-3 rounded-xl bg-red-600 hover:bg-red-700 active:scale-[0.98] text-white text-xs font-bold shadow transition text-left">
+            2b. M1 NOK 104 (3.8°)
+          </button>
+          <button data-action="retrabajo-104" class="action-btn w-full py-2 px-3 rounded-xl bg-amber-400 hover:bg-amber-500 active:scale-[0.98] text-slate-900 text-xs font-bold shadow transition text-left">
+            ↻ Retrabajo M1 104 (12.5°)
+          </button>
+        </div>
+
+        <!-- Columna 3: M2 -->
+        <div class="space-y-2 p-3 rounded-xl bg-slate-50 border border-slate-200">
+          <div class="text-[11px] font-bold uppercase tracking-wider text-slate-600">3. M2 (Engrase)</div>
+          <button data-action="m2-104" class="action-btn w-full py-2.5 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.98] text-white text-xs font-bold shadow transition text-left">
+            3. M2 Permiso 104 (3.2 ml)
+          </button>
+          <p class="text-[10px] text-slate-600 leading-snug pt-0.5">
+            Requiere <strong>Bit M1 = 1</strong> para abrir el interlock.
+          </p>
+        </div>
+
+        <!-- Columna 4: M3 -->
+        <div class="space-y-2 p-3 rounded-xl bg-slate-50 border border-slate-200">
+          <div class="text-[11px] font-bold uppercase tracking-wider text-slate-600">4. M3 (Torque)</div>
+          <button data-action="m3-104-ok" class="action-btn w-full py-2 px-3 rounded-xl bg-teal-600 hover:bg-teal-700 active:scale-[0.98] text-white text-xs font-bold shadow transition text-left">
+            4a. M3 OK 104 (42 Nm)
+          </button>
+          <button data-action="m3-104-nok" class="action-btn w-full py-2 px-3 rounded-xl bg-red-600 hover:bg-red-700 active:scale-[0.98] text-white text-xs font-bold shadow transition text-left">
+            4b. M3 NOK 104 (18 Nm)
+          </button>
+          <button data-action="retrabajo-m3-104" class="action-btn w-full py-2 px-3 rounded-xl bg-amber-400 hover:bg-amber-500 active:scale-[0.98] text-slate-900 text-xs font-bold shadow transition text-left">
+            ↻ Retrabajo M3 104 (41 Nm)
+          </button>
+        </div>
+
+        <!-- Columna 5: M4 -->
+        <div class="space-y-2 p-3 rounded-xl bg-sky-50/80 border border-sky-300">
+          <div class="text-[11px] font-bold uppercase tracking-wider text-sky-800">5. M4 (Final / Reset)</div>
+          <button data-action="m4-104" class="action-btn w-full py-2.5 px-3 rounded-xl bg-sky-600 hover:bg-sky-700 active:scale-[0.98] text-white text-xs font-bold shadow transition text-left">
+            5. M4 Permiso 104
+          </button>
+          <p class="text-[10px] text-sky-900/80 leading-snug pt-0.5">
+            Exige <strong>Bit M3 = 1</strong> y resetea el soporte RFID automáticamente.
+          </p>
+        </div>
+      </div>
+
+      <!-- Pruebas de fallo y mantenimiento (acordeón) -->
+      <details open class="rounded-xl border border-rose-200 bg-rose-50/50 p-3.5">
+        <summary class="cursor-pointer text-xs font-extrabold uppercase tracking-wider text-rose-800 select-none flex items-center justify-between">
+          <span>⚠️ Escenarios de fallo, escáner y bypass de mantenimiento (104 y planta)</span>
+          <span class="text-[11px] font-semibold normal-case text-rose-600">Clic para desplegar / ocultar</span>
+        </summary>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 mt-3">
+          <button data-action="scan-no-read" class="action-btn py-2.5 px-3 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-900 border border-slate-300 text-xs font-bold transition text-left">
+            📷 Lectura ilegible (NO_READ)
+          </button>
+          <button data-action="m1-999-sin-etiqueta" class="action-btn py-2.5 px-3 rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-900 border border-rose-300 text-xs font-bold transition text-left">
+            ⚠️ M1 sin etiqueta (BARRA-999)
+          </button>
+          <button data-action="bypass-m2-104" class="action-btn py-2.5 px-3 rounded-xl bg-rose-500 hover:bg-rose-600 text-white text-xs font-bold transition text-left">
+            🔓 Forzar M2 104 (mant.)
+          </button>
+          <button data-action="bypass-m4-104" class="action-btn py-2.5 px-3 rounded-xl bg-fuchsia-600 hover:bg-fuchsia-700 text-white text-xs font-bold transition text-left">
+            🔓 Forzar M4 104 (mant.)
+          </button>
+        </div>
+      </details>
+    </section>
+
+    <!-- CONTENIDO PESTAÑA 3: HISTÓRICO -->
+    <section id="tab-panel-historico" class="tab-panel hidden bg-white rounded-2xl p-5 shadow-md border border-slate-200 space-y-3">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div>
+          <h2 class="font-extrabold text-slate-900 text-base">Histórico del Servidor (Auditoría por Pieza)</h2>
+          <p class="text-xs text-slate-500">Filtra por barra o tipo de evento para revisar incidencias y resets RFID rápidamente.</p>
+        </div>
+        <!-- Filtros rápidos -->
+        <div class="flex flex-wrap items-center gap-1.5 text-xs font-bold">
+          <button type="button" data-filter="ALL" class="filter-btn px-2.5 py-1.5 rounded-lg bg-slate-900 text-white border border-slate-900 transition">Todos</button>
+          <button type="button" data-filter="BARRA-104" class="filter-btn px-2.5 py-1.5 rounded-lg bg-slate-100 text-slate-700 border border-slate-200 hover:bg-slate-200 transition">104</button>
+          <button type="button" data-filter="BARRA-105" class="filter-btn px-2.5 py-1.5 rounded-lg bg-slate-100 text-slate-700 border border-slate-200 hover:bg-slate-200 transition">105</button>
+          <button type="button" data-filter="ALARMAS" class="filter-btn px-2.5 py-1.5 rounded-lg bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 transition">Alarmas / Bypass</button>
+        </div>
+      </div>
+
+      <div class="table-scroll overflow-x-auto rounded-xl border border-slate-200">
+        <table class="w-full text-left text-xs sm:text-sm">
+          <thead class="bg-slate-900 text-slate-200 text-xs uppercase tracking-wider">
+            <tr>
+              <th class="py-3 px-4">Hora</th>
+              <th class="py-3 px-4">Barra</th>
+              <th class="py-3 px-4">Estación</th>
+              <th class="py-3 px-4">Evento / Estado</th>
+              <th class="py-3 px-4">Datos de proceso</th>
+              <th class="py-3 px-4">Retrabajo</th>
+            </tr>
+          </thead>
+          <tbody id="history-tbody" class="divide-y divide-slate-200 bg-white">
+            <tr id="empty-history-row">
+              <td colspan="6" class="py-8 text-center text-slate-400 font-medium">
+                Todavía no hay registros en el servidor. Lanza una demo en “Guiado” o lee BARRA-104 en “Técnica”.
+              </td>
+            </tr>
+          </tbody>
+        </table>
       </div>
     </section>
 
     <!-- Zona Visual Principal: Cinta + 5 Estaciones + 3 Interlocks + Flujo animado a Servidor IT -->
-    <section class="bg-white rounded-2xl p-5 shadow-md border border-slate-200 space-y-2">
+    <section class="bg-white rounded-2xl p-4 sm:p-5 shadow-md border border-slate-200 space-y-2">
 
       <!-- Estaciones sobre la cinta con indicadores de Interlock M1→M2, M2→M3 y M3→M4 -->
       <div class="grid grid-cols-2 lg:grid-cols-[1fr_1fr_auto_1fr_auto_1fr_auto_1fr] gap-1.5 sm:gap-2 items-stretch mb-3">
@@ -278,7 +531,7 @@
         <!-- Contenedor dinámico donde se dibujan las barras -->
         <div id="bars-layer" class="relative w-full h-32">
           <div id="empty-belt-hint" class="absolute inset-0 flex items-center justify-center text-slate-400 text-sm font-medium text-center px-4">
-            Cinta vacía — Pulsa “1a. Leer BARRA-104” o elige un escenario rápido abajo
+            Cinta vacía — Lanza una demo en “Guiado” o lee BARRA-104 en “Técnica”
           </div>
         </div>
       </div>
@@ -287,7 +540,7 @@
       <div class="grid grid-cols-5 h-14 relative items-center">
         <div class="flex flex-col items-center justify-center h-full relative" id="pipe-0">
           <div class="w-0.5 h-full bg-slate-300 rounded"></div>
-          <span class="text-[10px] font-bold text-slate-400 bg-white px-1 absolute">ID</span>
+          <span class="text-[10px] font-bold text-slate-400 bg-white px-1 absolute">ID + RFID</span>
         </div>
         <div class="flex flex-col items-center justify-center h-full relative" id="pipe-1">
           <div class="w-0.5 h-full bg-slate-300 rounded"></div>
@@ -322,7 +575,7 @@
               </span>
             </div>
             <p id="server-last-event" class="text-xs text-sky-200 mt-0.5">
-              En espera de eventos de trazabilidad (ID de barra, ángulo M1, engrase M2, torque M3, salida M4 y reset RFID).
+              En espera de eventos de trazabilidad (ID de barra, soporte RFID, ángulo M1, engrase M2, torque M3 y salida M4).
             </p>
           </div>
         </div>
@@ -340,192 +593,33 @@
       </div>
     </section>
 
-    <!-- Panel de Controles Interactivos -->
-    <section class="bg-white rounded-2xl p-5 shadow-md border border-slate-200 space-y-4">
-      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
-        <div>
-          <h2 class="font-extrabold text-slate-900 text-base">Controles de la Simulación</h2>
-          <p class="text-xs text-slate-500">Flujo normal paso a paso (Etiqueta → M1 → M2 → M3 → M4 + reset automático de RFID) separado de las pruebas de fallo/mantenimiento.</p>
-        </div>
-        <div class="flex flex-wrap items-center gap-2">
-          <!-- Presets rápidos de demo -->
-          <button type="button" data-preset="ok-104" class="preset-btn px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 text-xs font-bold transition">
-            ▶ Demo: Caso OK (104 → M4)
-          </button>
-          <button type="button" data-preset="lock-rework-105" class="preset-btn px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 text-xs font-bold transition">
-            ▶ Demo: Bloqueo + Retrabajo (105 → M4)
-          </button>
-          <button id="btn-reset" class="px-4 py-1.5 rounded-xl bg-slate-200 hover:bg-slate-300 active:scale-[0.98] text-slate-800 text-xs font-bold transition shadow-sm border border-slate-300">
-            ↺ Reset simulación
-          </button>
-        </div>
-      </div>
-
-      <!-- Fila 1: Flujo principal paso a paso (5 columnas) -->
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
-        <!-- Columna 1: Lectura de Etiqueta -->
-        <div class="space-y-2 p-3 rounded-xl bg-blue-50/70 border border-blue-200">
-          <div class="text-[11px] font-bold uppercase tracking-wider text-blue-700">1. Lectura de Etiqueta</div>
-          <button data-action="scan-104" class="action-btn w-full py-2 px-3 rounded-xl bg-blue-600 hover:bg-blue-700 active:scale-[0.98] text-white text-xs font-bold shadow transition text-left">
-            1a. Leer BARRA-104
-          </button>
-          <button data-action="scan-105" class="action-btn w-full py-2 px-3 rounded-xl bg-blue-600 hover:bg-blue-700 active:scale-[0.98] text-white text-xs font-bold shadow transition text-left">
-            1b. Leer BARRA-105
-          </button>
-          <button data-action="scan-106" class="action-btn w-full py-2 px-3 rounded-xl bg-blue-500 hover:bg-blue-600 active:scale-[0.98] text-white text-xs font-bold shadow transition text-left">
-            1c. Leer BARRA-106 (reusa RFID)
-          </button>
-        </div>
-
-        <!-- Columna 2: Proceso M1 -->
-        <div class="space-y-2 p-3 rounded-xl bg-slate-50 border border-slate-200">
-          <div class="text-[11px] font-bold uppercase tracking-wider text-slate-600">2. M1 (Empuje)</div>
-          <button data-action="m1-104-ok" class="action-btn w-full py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-white text-xs font-bold shadow transition text-left">
-            2a. M1 OK 104 (12.4°)
-          </button>
-          <button data-action="m1-105-nok" class="action-btn w-full py-2 px-3 rounded-xl bg-red-600 hover:bg-red-700 active:scale-[0.98] text-white text-xs font-bold shadow transition text-left">
-            2b. M1 NOK 105 (4.1°)
-          </button>
-          <button data-action="retrabajo-105" class="action-btn w-full py-2 px-3 rounded-xl bg-amber-500 hover:bg-amber-600 active:scale-[0.98] text-slate-900 text-xs font-bold shadow transition text-left">
-            ↻ Retrabajo M1 105 (12.6°)
-          </button>
-        </div>
-
-        <!-- Columna 3: Proceso M2 (Interlock M1→M2) -->
-        <div class="space-y-2 p-3 rounded-xl bg-slate-50 border border-slate-200">
-          <div class="text-[11px] font-bold uppercase tracking-wider text-slate-600">3. M2 (Engrase)</div>
-          <button data-action="m2-104" class="action-btn w-full py-2 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.98] text-white text-xs font-bold shadow transition text-left">
-            3a. M2 Permiso 104 (3.2 ml)
-          </button>
-          <button data-action="m2-105" class="action-btn w-full py-2 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.98] text-white text-xs font-bold shadow transition text-left">
-            3b. M2 Permiso 105 (3.0 ml)
-          </button>
-        </div>
-
-        <!-- Columna 4: Proceso M3 (Interlock M2→M3 / Torque) -->
-        <div class="space-y-2 p-3 rounded-xl bg-slate-50 border border-slate-200">
-          <div class="text-[11px] font-bold uppercase tracking-wider text-slate-600">4. M3 (Torque)</div>
-          <button data-action="m3-104-ok" class="action-btn w-full py-2 px-3 rounded-xl bg-teal-600 hover:bg-teal-700 active:scale-[0.98] text-white text-xs font-bold shadow transition text-left">
-            4a. M3 OK 104 (42 Nm)
-          </button>
-          <button data-action="m3-105-nok" class="action-btn w-full py-2 px-3 rounded-xl bg-red-600 hover:bg-red-700 active:scale-[0.98] text-white text-xs font-bold shadow transition text-left">
-            4b. M3 NOK 105 (18 Nm)
-          </button>
-          <button data-action="retrabajo-m3-105" class="action-btn w-full py-2 px-3 rounded-xl bg-amber-400 hover:bg-amber-500 active:scale-[0.98] text-slate-900 text-xs font-bold shadow transition text-left">
-            ↻ Retrabajo M3 105 (41 Nm)
-          </button>
-        </div>
-
-        <!-- Columna 5: Proceso M4 (Interlock M3→M4 / Final + Reset RFID) -->
-        <div class="space-y-2 p-3 rounded-xl bg-sky-50/80 border border-sky-300">
-          <div class="text-[11px] font-bold uppercase tracking-wider text-sky-800">5. M4 (Final / Reset)</div>
-          <button data-action="m4-104" class="action-btn w-full py-2 px-3 rounded-xl bg-sky-600 hover:bg-sky-700 active:scale-[0.98] text-white text-xs font-bold shadow transition text-left">
-            5a. M4 Permiso 104
-          </button>
-          <button data-action="m4-105" class="action-btn w-full py-2 px-3 rounded-xl bg-sky-600 hover:bg-sky-700 active:scale-[0.98] text-white text-xs font-bold shadow transition text-left">
-            5b. M4 Permiso 105
-          </button>
-          <p class="text-[10px] text-sky-900/80 leading-snug pt-0.5">
-            Exige <strong>Bit M3 = 1</strong> y resetea el soporte RFID al cerrar ciclo.
-          </p>
-        </div>
-      </div>
-
-      <!-- Fila 2: Pruebas de fallo y mantenimiento (agrupadas y separadas visualmente) -->
-      <details class="rounded-xl border border-rose-200 bg-rose-50/50 p-3">
-        <summary class="cursor-pointer text-xs font-extrabold uppercase tracking-wider text-rose-800 select-none flex items-center justify-between">
-          <span>⚠ Escenarios de fallo, escáner y bypass de mantenimiento (M2 y M4)</span>
-          <span class="text-[11px] font-semibold normal-case text-rose-600">Clic para desplegar / ocultar</span>
-        </summary>
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 mt-3">
-          <button data-action="scan-no-read" class="action-btn py-2 px-3 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-900 border border-slate-300 text-xs font-bold transition text-left">
-            📷 Lectura ilegible (NO_READ)
-          </button>
-          <button data-action="m1-999-sin-etiqueta" class="action-btn py-2 px-3 rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-900 border border-rose-300 text-xs font-bold transition text-left">
-            ⚠ M1 sin etiqueta (BARRA-999)
-          </button>
-          <button data-action="m1-104-nok" class="action-btn py-2 px-3 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-bold transition text-left">
-            M1 NOK 104 (3.8°)
-          </button>
-          <button data-action="retrabajo-104" class="action-btn py-2 px-3 rounded-xl bg-amber-400 hover:bg-amber-500 text-slate-900 text-xs font-bold transition text-left">
-            ↻ Retrabajo M1 104 (12.5°)
-          </button>
-          <button data-action="bypass-m2-104" class="action-btn py-2 px-3 rounded-xl bg-rose-500 hover:bg-rose-600 text-white text-xs font-bold transition text-left">
-            🔓 Forzar M2 104 (mant.)
-          </button>
-          <button data-action="bypass-m2-105" class="action-btn py-2 px-3 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition text-left">
-            🔓 Forzar M2 105 (mant.)
-          </button>
-          <button data-action="bypass-m4-104" class="action-btn py-2 px-3 rounded-xl bg-fuchsia-600 hover:bg-fuchsia-700 text-white text-xs font-bold transition text-left">
-            🔓 Forzar M4 104 (mant.)
-          </button>
-          <button data-action="bypass-m4-105" class="action-btn py-2 px-3 rounded-xl bg-fuchsia-700 hover:bg-fuchsia-800 text-white text-xs font-bold transition text-left">
-            🔓 Forzar M4 105 (mant.)
-          </button>
-        </div>
-      </details>
-    </section>
-
-    <!-- Tabla: Histórico del Servidor -->
-    <section class="bg-white rounded-2xl p-5 shadow-md border border-slate-200">
-      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-3">
-        <div>
-          <h2 class="font-extrabold text-slate-900 text-base">Histórico del Servidor (Auditoría por Pieza)</h2>
-          <p class="text-xs text-slate-500">Filtra por barra o tipo de evento para revisar incidencias rápidamente.</p>
-        </div>
-        <!-- Filtros rápidos -->
-        <div class="flex flex-wrap items-center gap-1.5 text-xs font-bold">
-          <button type="button" data-filter="ALL" class="filter-btn px-2.5 py-1 rounded-lg bg-slate-900 text-white border border-slate-900 transition">Todos</button>
-          <button type="button" data-filter="BARRA-104" class="filter-btn px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 border border-slate-200 hover:bg-slate-200 transition">104</button>
-          <button type="button" data-filter="BARRA-105" class="filter-btn px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 border border-slate-200 hover:bg-slate-200 transition">105</button>
-          <button type="button" data-filter="ALARMAS" class="filter-btn px-2.5 py-1 rounded-lg bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 transition">Alarmas / Bypass</button>
-        </div>
-      </div>
-
-      <div class="table-scroll overflow-x-auto rounded-xl border border-slate-200">
-        <table class="w-full text-left text-xs sm:text-sm">
-          <thead class="bg-slate-900 text-slate-200 text-xs uppercase tracking-wider">
-            <tr>
-              <th class="py-3 px-4">Hora</th>
-              <th class="py-3 px-4">Barra</th>
-              <th class="py-3 px-4">Estación</th>
-              <th class="py-3 px-4">Evento / Estado</th>
-              <th class="py-3 px-4">Datos de proceso</th>
-              <th class="py-3 px-4">Retrabajo</th>
-            </tr>
-          </thead>
-          <tbody id="history-tbody" class="divide-y divide-slate-200 bg-white">
-            <tr id="empty-history-row">
-              <td colspan="6" class="py-8 text-center text-slate-400 font-medium">
-                Todavía no hay registros en el servidor. Pulsa “1a” o “1b” para comenzar.
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    </section>
-
   </div>
 
   <script>
     /**
-     * Estado en memoria del simulador multi-barra (Etiqueta → M1 → M2 → M3 → M4 + Reset RFID).
+     * Estado en memoria del simulador multi-barra (Etiqueta → M1 → M2 → M3 → M4 + Reset automático RFID).
+     * Opera exclusivamente con RFID de proximidad reutilizable.
      */
     const state = {
       barras: {},
       eventCount: 0,
       serverOnline: true,
       pendingBuffer: [],
-      usePhysicalCarrier: false,
       cicloCounter: 900,
       activeFilter: 'ALL',
+      activeTab: 'guiado',
       timers: [],
-      // Pool de soportes RFID reutilizables: { owner: string|null, status: 'FREE'|'BUSY'|'QUARANTINE', lastBarra: string|null, lastCiclo: string|null }
+      // Cola de pasos para control manual de pausa / reanudación en demos guiadas
+      demoQueue: [],
+      demoPaused: false,
+      demoTimer: null,
+      activeDemoName: null,
+      // Pool de soportes RFID de proximidad reutilizables
       rfidWriteFailMode: false,
       carrierPool: {
-        'PALET-01': { owner: null, status: 'FREE', lastBarra: null, lastCiclo: null },
-        'PALET-02': { owner: null, status: 'FREE', lastBarra: null, lastCiclo: null },
-        'PALET-03': { owner: null, status: 'FREE', lastBarra: null, lastCiclo: null }
+        'TAG-01': { owner: null, status: 'FREE', lastBarra: null, lastCiclo: null },
+        'TAG-02': { owner: null, status: 'FREE', lastBarra: null, lastCiclo: null },
+        'TAG-03': { owner: null, status: 'FREE', lastBarra: null, lastCiclo: null }
       }
     };
 
@@ -537,7 +631,6 @@
     const alarmTitle = document.getElementById('alarm-title');
     const alarmDesc = document.getElementById('alarm-desc');
     const activeCountBadge = document.getElementById('active-count-badge');
-    const rfidPoolPanel = document.getElementById('rfid-pool-panel');
     const rfidPoolBadges = document.getElementById('rfid-pool-badges');
     const serverBlock = document.getElementById('server-block');
     const serverLed = document.getElementById('server-led');
@@ -546,8 +639,10 @@
     const serverBufferBadge = document.getElementById('server-buffer-badge');
     const serverLastEvent = document.getElementById('server-last-event');
     const serverCounter = document.getElementById('server-counter');
+    const tabHistoryCount = document.getElementById('tab-history-count');
     const historyTbody = document.getElementById('history-tbody');
-    const btnToggleCarrier = document.getElementById('btn-toggle-carrier');
+    const btnPauseDemo = document.getElementById('btn-pause-demo');
+    const btnStepDemo = document.getElementById('btn-step-demo');
 
     // Posición horizontal (%) de cada estación dentro de la cinta (5 estaciones)
     const STATION_LEFT = {
@@ -565,6 +660,22 @@
       retrabajo:  'bg-amber-400 border-amber-100 text-slate-900'
     };
 
+    function switchTab(tabName) {
+      state.activeTab = tabName;
+      document.querySelectorAll('.tab-btn').forEach((btn) => {
+        const isActive = btn.dataset.tab === tabName;
+        if (isActive) {
+          btn.className = 'tab-btn flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold transition bg-white text-slate-900 shadow-sm';
+        } else {
+          btn.className = 'tab-btn flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold transition text-slate-600 hover:text-slate-900 hover:bg-white/50';
+        }
+      });
+
+      document.querySelectorAll('.tab-panel').forEach((panel) => {
+        panel.classList.toggle('hidden', panel.id !== `tab-panel-${tabName}`);
+      });
+    }
+
     function scheduleTimer(fn, delay) {
       const id = setTimeout(() => {
         state.timers = state.timers.filter((t) => t !== id);
@@ -577,6 +688,82 @@
     function clearAllTimers() {
       state.timers.forEach((id) => clearTimeout(id));
       state.timers = [];
+      if (state.demoTimer) {
+        clearTimeout(state.demoTimer);
+        state.demoTimer = null;
+      }
+    }
+
+    function updateDemoControls() {
+      if (!btnPauseDemo || !btnStepDemo) return;
+      const hasPending = state.demoQueue.length > 0;
+      if (!hasPending) {
+        btnPauseDemo.disabled = true;
+        btnPauseDemo.textContent = '⏸ Pausar demo';
+        btnPauseDemo.className = 'px-3.5 py-2 rounded-xl bg-amber-100 hover:bg-amber-200 disabled:opacity-40 disabled:pointer-events-none text-amber-950 text-xs font-bold transition shadow-sm border border-amber-300';
+        btnStepDemo.disabled = true;
+        state.demoPaused = false;
+        state.activeDemoName = null;
+        return;
+      }
+
+      btnPauseDemo.disabled = false;
+      if (state.demoPaused) {
+        btnPauseDemo.textContent = '▶ Reanudar demo';
+        btnPauseDemo.className = 'px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-bold transition shadow-sm border border-emerald-600';
+        btnStepDemo.disabled = false;
+      } else {
+        btnPauseDemo.textContent = '⏸ Pausar demo';
+        btnPauseDemo.className = 'px-3.5 py-2 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-950 text-xs font-bold transition shadow-sm border border-amber-300';
+        btnStepDemo.disabled = true;
+      }
+    }
+
+    function runNextDemoStep() {
+      if (state.demoTimer) {
+        clearTimeout(state.demoTimer);
+        state.demoTimer = null;
+      }
+      if (!state.demoQueue.length) {
+        updateDemoControls();
+        return;
+      }
+      const next = state.demoQueue.shift();
+      next.fn();
+      updateDemoControls();
+
+      if (state.demoQueue.length && !state.demoPaused) {
+        state.demoTimer = setTimeout(() => {
+          state.demoTimer = null;
+          if (!state.demoPaused) runNextDemoStep();
+        }, next.delay);
+      }
+    }
+
+    function toggleDemoPause() {
+      if (!state.demoQueue.length) return;
+      state.demoPaused = !state.demoPaused;
+      if (state.demoPaused) {
+        if (state.demoTimer) {
+          clearTimeout(state.demoTimer);
+          state.demoTimer = null;
+        }
+        setBanner(
+          'warning',
+          'DEMO EN PAUSA',
+          `Quedan ${state.demoQueue.length} paso(s) pendientes. Pulsa "Reanudar demo" o "Siguiente paso" para continuar.`
+        );
+      } else {
+        runNextDemoStep();
+      }
+      updateDemoControls();
+    }
+
+    function stepDemoOnce() {
+      if (!state.demoPaused || !state.demoQueue.length) return;
+      const next = state.demoQueue.shift();
+      next.fn();
+      updateDemoControls();
     }
 
     function getTimestamp() {
@@ -584,7 +771,6 @@
     }
 
     function allocateCarrier(barraId) {
-      if (!state.usePhysicalCarrier) return `PEG-${barraId}`;
       const freeKey = Object.keys(state.carrierPool).find((k) => state.carrierPool[k].status === 'FREE');
       if (!freeKey) return null;
       state.carrierPool[freeKey].owner = barraId;
@@ -611,7 +797,6 @@
     }
 
     function retryQuarantinedCarriers() {
-      if (!state.usePhysicalCarrier) return;
       const qEntries = Object.entries(state.carrierPool).filter(([, info]) => info.status === 'QUARANTINE');
       if (!qEntries.length) {
         setBanner('info', 'SIN SOPORTES EN CUARENTENA', 'No hay soportes RFID bloqueados por fallo de handshake.');
@@ -649,8 +834,7 @@
     }
 
     function renderRfidPool() {
-      if (!rfidPoolPanel || !rfidPoolBadges) return;
-      rfidPoolPanel.classList.toggle('hidden', !state.usePhysicalCarrier);
+      if (!rfidPoolBadges) return;
       rfidPoolBadges.innerHTML = Object.entries(state.carrierPool)
         .map(([carrier, info]) => {
           if (info.status === 'QUARANTINE') {
@@ -694,9 +878,6 @@
       alarmDesc.textContent = desc;
     }
 
-    /**
-     * Actualiza el badge de interlock (idx = 1 para M1→M2, idx = 2 para M2→M3, idx = 3 para M3→M4).
-     */
     function updateInterlockBadge(idx, status, text) {
       const badge = document.getElementById(`interlock-badge-${idx}`);
       const icon = document.getElementById(`interlock-icon-${idx}`);
@@ -848,6 +1029,7 @@
 
       state.eventCount += 1;
       serverCounter.textContent = `Eventos registrados: ${state.eventCount}`;
+      if (tabHistoryCount) tabHistoryCount.textContent = state.eventCount;
 
       const tr = document.createElement('tr');
       tr.className = 'hover:bg-slate-50 transition row-new';
@@ -899,13 +1081,10 @@
         const rfidInfo = b.rfidReleased ? `${b.carrierId} (LIBERADO)` : (b.carrierId || 'SIN SOPORTE');
         el.title = `${b.id} | ${rfidInfo} (${b.cicloId}) | M1: ${b.angulo ?? '—'}° | M2: ${b.engrase ?? '—'} ml | M3: ${b.torque ?? '—'} Nm`;
         el.className = `barra-piece absolute w-24 sm:w-28 px-2 py-1.5 rounded-xl border-2 shadow-lg flex flex-col items-center justify-center text-center select-none cursor-help ${COLOR_MAP[b.color]}`;
-        const carrierSub = state.usePhysicalCarrier
-          ? `<span class="text-[8px] font-mono opacity-90 mt-0.5 leading-none">${b.rfidReleased ? 'RFID LIBRE' : b.carrierId} · ${b.cicloId}</span>`
-          : '';
         el.innerHTML = `
           <span class="text-[11px] font-extrabold tracking-tight leading-none">${b.id}</span>
           <span class="text-[9px] font-semibold opacity-95 mt-0.5 leading-none">${b.label}</span>
-          ${carrierSub}
+          <span class="text-[8px] font-mono opacity-90 mt-0.5 leading-none">${b.rfidReleased ? 'RFID LIBRE' : b.carrierId} · ${b.cicloId}</span>
         `;
 
         stLabels[b.station] = `${b.id}: ${b.label}`;
@@ -949,7 +1128,7 @@
         setBanner(
           'alarm',
           'SIN SOPORTE RFID LIBRE',
-          'Todos los palets/soportes RFID están ocupados. Completa una barra en M4 para resetear y liberar su RFID.'
+          'Todos los soportes RFID están ocupados. Completa una barra en M4 para resetear y liberar su RFID.'
         );
         logHistory({
           barraId: id,
@@ -988,23 +1167,18 @@
       };
 
       renderBars();
-      const carrierInfo = state.usePhysicalCarrier ? ` [${carrierId} → ${cicloId}]` : '';
-      animateDataToServer(0, '#3b82f6', `${id}${carrierInfo} — Etiqueta leída y registrada`, false);
+      animateDataToServer(0, '#3b82f6', `${id} [${carrierId} → ${cicloId}] — Etiqueta leída`, false);
       setBanner(
         'info',
-        `ETIQUETA REGISTRADA: ${id}${carrierInfo}`,
-        state.usePhysicalCarrier
-          ? `Soporte físico ${carrierId} asignado en exclusiva con ${cicloId}. Se liberará al completar M4.`
-          : `La pieza ${id} ha sido dada de alta en el Servidor IT y está lista para entrar en M1.`
+        `ETIQUETA REGISTRADA: ${id} [${carrierId} → ${cicloId}]`,
+        `Soporte RFID ${carrierId} asignado en exclusiva con ${cicloId}. Se reseteará automáticamente al completar M4.`
       );
       logHistory({
         barraId: id,
         station: '0: Etiqueta',
         evento: 'ETIQUETA_LEIDA',
         badgeClass: 'bg-blue-100 text-blue-800',
-        datos: state.usePhysicalCarrier
-          ? `Soporte asignado: ${carrierId} · Nuevo ${cicloId}`
-          : `ID ${id} dado de alta en servidor`,
+        datos: `Soporte RFID asignado: ${carrierId} · Nuevo ${cicloId}`,
         retrabajo: false
       });
     }
@@ -1077,7 +1251,7 @@
       renderBars();
       updateInterlockBadge(1, ok ? 'open' : 'locked', ok ? 'M1: 1' : 'M1: 0');
 
-      const carrierTag = state.usePhysicalCarrier ? ` · ${b.carrierId}` : '';
+      const carrierTag = ` · ${b.carrierId}`;
       if (esRetrabajo && ok) {
         animateDataToServer(1, '#f59e0b', `${id}${carrierTag} — Retrabajo M1 OK (${angulo}°)`, true);
         setBanner('warning', `RETRABAJO COMPLETADO EN M1: ${id}`, `Bit M1 = 1 (intento #${b.intentosM1}). Habilitada para M2.`);
@@ -1163,7 +1337,7 @@
       updateInterlockBadge(1, 'open', 'M1: 1 ✓');
       updateInterlockBadge(2, 'open', 'M2: 1');
 
-      const carrierTag = state.usePhysicalCarrier ? ` · ${b.carrierId}` : '';
+      const carrierTag = ` · ${b.carrierId}`;
       animateDataToServer(2, '#10b981', `${id}${carrierTag} — M2 OK (${engrase} ml) → Pasa a M3`, true);
       setBanner('ok', `PERMISO CONCEDIDO EN M2: ${id} → Pasa a M3`, `Engrase de ${engrase} ml registrado. Interlock M2→M3 abierto.`);
       logHistory({
@@ -1250,7 +1424,7 @@
       updateInterlockBadge(2, 'open', 'M2: 1 ✓');
       updateInterlockBadge(3, ok ? 'open' : 'locked', ok ? 'M3: 1' : 'M3: 0');
 
-      const carrierTag = state.usePhysicalCarrier ? ` · ${b.carrierId}` : '';
+      const carrierTag = ` · ${b.carrierId}`;
       if (esRetrabajo && ok) {
         animateDataToServer(3, '#f59e0b', `${id}${carrierTag} — Retrabajo M3 OK (${torque} Nm)`, true);
         setBanner('warning', `RETRABAJO COMPLETADO EN M3: ${id}`, `Bit M3 = 1 (intento #${b.intentosM3}). Ahora tiene permiso para entrar en M4.`);
@@ -1289,20 +1463,8 @@
 
     function resetRfidAtEndOfLine(b, reasonLabel) {
       if (!b || b.rfidReleased) return;
-      if (!state.usePhysicalCarrier) {
-        b.rfidReleased = true;
-        logHistory({
-          barraId: b.id,
-          station: 'M4: Final',
-          evento: 'ETIQUETA_CERRADA',
-          badgeClass: 'bg-slate-100 text-slate-800 border border-slate-300',
-          datos: `Modo pegatina única: ID ${b.id} cerrado sin reset físico (${reasonLabel})`,
-          retrabajo: b.retrabajo
-        });
-        return;
-      }
-
       const releasedCarrier = b.carrierId;
+
       // Paso 1 del handshake: exigir persistencia IT o buffer Store & Forward verificado
       const itPersisted = state.serverOnline || state.pendingBuffer.length > 0;
       if (!itPersisted) {
@@ -1401,13 +1563,13 @@
       b.color = b.retrabajo ? 'retrabajo' : 'ok';
       b.label = b.bypassM4 ? 'M4 OK (RFID LIBRE)' : 'CICLO OK (RFID LIBRE)';
 
-      const carrierTag = state.usePhysicalCarrier ? ` · ${b.carrierId}` : '';
+      const carrierTag = ` · ${b.carrierId}`;
       updateInterlockBadge(3, 'open', 'M3: 1 ✓');
       animateDataToServer(4, '#0ea5e9', `${id}${carrierTag} — CICLO OK EN M4 + RFID RESET`, true);
       setBanner(
         'ok',
         `CICLO COMPLETADO EN M4: ${id} (RFID ${b.carrierId} liberado)`,
-        `Trazabilidad cerrada (M1: ${b.angulo}°, M2: ${b.engrase} ml, M3: ${b.torque} Nm). El soporte ${b.carrierId} ya está libre para otra barra.`
+        `Trazabilidad cerrada (M1: ${b.angulo}°, M2: ${b.engrase} ml, M3: ${b.torque} Nm). El soporte ${b.carrierId} vuelve a estar disponible.`
       );
       logHistory({
         barraId: id,
@@ -1500,6 +1662,11 @@
 
     function resetSimulation() {
       clearAllTimers();
+      state.demoQueue = [];
+      state.demoPaused = false;
+      state.demoTimer = null;
+      state.activeDemoName = null;
+      updateDemoControls();
       state.barras = {};
       state.eventCount = 0;
       state.serverOnline = true;
@@ -1508,12 +1675,12 @@
       const btnFault = document.getElementById('btn-toggle-rfid-fault');
       if (btnFault) {
         btnFault.textContent = '🛡️ Fallo escritura RFID: OFF';
-        btnFault.className = 'px-3 py-1.5 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-300 transition';
+        btnFault.className = 'px-3 py-1.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-300 text-xs font-bold transition';
       }
       state.carrierPool = {
-        'PALET-01': { owner: null, status: 'FREE', lastBarra: null, lastCiclo: null },
-        'PALET-02': { owner: null, status: 'FREE', lastBarra: null, lastCiclo: null },
-        'PALET-03': { owner: null, status: 'FREE', lastBarra: null, lastCiclo: null }
+        'TAG-01': { owner: null, status: 'FREE', lastBarra: null, lastCiclo: null },
+        'TAG-02': { owner: null, status: 'FREE', lastBarra: null, lastCiclo: null },
+        'TAG-03': { owner: null, status: 'FREE', lastBarra: null, lastCiclo: null }
       };
       renderServerStatus();
       updateInterlockBadge(1, 'idle', 'M1: —');
@@ -1524,11 +1691,12 @@
       renderBars();
 
       serverCounter.textContent = 'Eventos registrados: 0';
-      serverLastEvent.textContent = 'En espera de eventos de trazabilidad (ID de barra, ángulo M1, engrase M2, torque M3, salida M4 y reset RFID).';
+      if (tabHistoryCount) tabHistoryCount.textContent = '0';
+      serverLastEvent.textContent = 'En espera de eventos de trazabilidad (ID de barra, soporte RFID, ángulo M1, engrase M2, torque M3 y salida M4).';
       historyTbody.innerHTML = `
         <tr id="empty-history-row">
           <td colspan="6" class="py-8 text-center text-slate-400 font-medium">
-            Todavía no hay registros en el servidor. Pulsa “1a” o “1b” para comenzar.
+            Todavía no hay registros en el servidor. Lanza una demo en “Guiado” o lee BARRA-104 en “Técnica”.
           </td>
         </tr>
       `;
@@ -1536,106 +1704,120 @@
       setBanner(
         'ok',
         'SISTEMA EN ESPERA — Sin alarmas activas',
-        'Pulsa los botones paso a paso o usa un escenario rápido de demo para lanzar BARRA-104 y BARRA-105 hasta M4.'
+        'Inicia una demo desde la pestaña Guiado o controla BARRA-104 paso a paso desde Técnica.'
       );
     }
 
     function runPreset(name) {
-      if (name === 'ok-104') {
-        handleScan('BARRA-104');
-        scheduleTimer(() => handleM1('BARRA-104', true, 12.4, false), 850);
-        scheduleTimer(() => handleM2('BARRA-104', 3.2), 1700);
-        scheduleTimer(() => handleM3('BARRA-104', true, 42, false), 2550);
-        scheduleTimer(() => handleM4('BARRA-104'), 3400);
-      } else if (name === 'lock-rework-105') {
-        handleScan('BARRA-105');
-        scheduleTimer(() => handleM1('BARRA-105', false, 4.1, false), 850);
-        scheduleTimer(() => handleM2('BARRA-105', 3.0), 1700);
-        scheduleTimer(() => handleM1('BARRA-105', true, 12.6, true), 2650);
-        scheduleTimer(() => handleM2('BARRA-105', 3.0), 3500);
-        scheduleTimer(() => handleM3('BARRA-105', false, 18, false), 4350);
-        scheduleTimer(() => handleM4('BARRA-105'), 5200);
-        scheduleTimer(() => handleM3('BARRA-105', true, 41, true), 6150);
-        scheduleTimer(() => handleM4('BARRA-105'), 7000);
+      if (state.demoTimer) {
+        clearTimeout(state.demoTimer);
+        state.demoTimer = null;
       }
+      state.demoPaused = false;
+      state.activeDemoName = name;
+
+      if (name === 'ok-104') {
+        state.demoQueue = [
+          { fn: () => handleScan('BARRA-104'), delay: 1900 },
+          { fn: () => handleM1('BARRA-104', true, 12.4, false), delay: 1900 },
+          { fn: () => handleM2('BARRA-104', 3.2), delay: 1900 },
+          { fn: () => handleM3('BARRA-104', true, 42, false), delay: 1900 },
+          { fn: () => handleM4('BARRA-104'), delay: 0 }
+        ];
+      } else if (name === 'lock-rework-105') {
+        state.demoQueue = [
+          { fn: () => handleScan('BARRA-105'), delay: 1900 },
+          { fn: () => handleM1('BARRA-105', false, 4.1, false), delay: 1900 },
+          { fn: () => handleM2('BARRA-105', 3.0), delay: 2100 },
+          { fn: () => handleM1('BARRA-105', true, 12.6, true), delay: 1900 },
+          { fn: () => handleM2('BARRA-105', 3.0), delay: 1900 },
+          { fn: () => handleM3('BARRA-105', false, 18, false), delay: 1900 },
+          { fn: () => handleM4('BARRA-105'), delay: 2100 },
+          { fn: () => handleM3('BARRA-105', true, 41, true), delay: 1900 },
+          { fn: () => handleM4('BARRA-105'), delay: 0 }
+        ];
+      } else if (name === 'skip-m2-104') {
+        state.demoQueue = [
+          { fn: () => handleScan('BARRA-104'), delay: 1850 },
+          { fn: () => handleM1('BARRA-104', true, 12.4, false), delay: 1950 },
+          { fn: () => handleM3('BARRA-104', true, 42, false), delay: 2200 },
+          { fn: () => handleM2('BARRA-104', 3.2), delay: 2100 },
+          { fn: () => handleM3('BARRA-104', true, 42, false), delay: 2050 },
+          { fn: () => handleM4('BARRA-104'), delay: 0 }
+        ];
+      }
+
+      runNextDemoStep();
     }
 
-    // Eventos de botones principales
+    // Eventos de pestañas
+    document.querySelectorAll('.tab-btn').forEach((btn) => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+
+    // Eventos de botones técnicos (solo BARRA-104 + pruebas de planta)
     document.querySelectorAll('.action-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
         const action = btn.dataset.action;
         if (action === 'scan-104') handleScan('BARRA-104');
-        else if (action === 'scan-105') handleScan('BARRA-105');
-        else if (action === 'scan-106') handleScan('BARRA-106');
         else if (action === 'scan-no-read') handleNoRead();
         else if (action === 'm1-999-sin-etiqueta') handleM1('BARRA-999', true, 12.0, false);
         else if (action === 'm1-104-ok') handleM1('BARRA-104', true, 12.4, false);
         else if (action === 'm1-104-nok') handleM1('BARRA-104', false, 3.8, false);
-        else if (action === 'm1-105-nok') handleM1('BARRA-105', false, 4.1, false);
-        else if (action === 'retrabajo-105') handleM1('BARRA-105', true, 12.6, true);
         else if (action === 'retrabajo-104') handleM1('BARRA-104', true, 12.5, true);
         else if (action === 'm2-104') handleM2('BARRA-104', 3.2);
-        else if (action === 'm2-105') handleM2('BARRA-105', 3.0);
         else if (action === 'm3-104-ok') handleM3('BARRA-104', true, 42, false);
-        else if (action === 'm3-105-nok') handleM3('BARRA-105', false, 18, false);
-        else if (action === 'retrabajo-m3-105') handleM3('BARRA-105', true, 41, true);
+        else if (action === 'm3-104-nok') handleM3('BARRA-104', false, 18, false);
+        else if (action === 'retrabajo-m3-104') handleM3('BARRA-104', true, 41, true);
         else if (action === 'm4-104') handleM4('BARRA-104');
-        else if (action === 'm4-105') handleM4('BARRA-105');
         else if (action === 'bypass-m2-104') handleBypassM2('BARRA-104', 3.2);
-        else if (action === 'bypass-m2-105') handleBypassM2('BARRA-105', 3.0);
         else if (action === 'bypass-m4-104') handleBypassM4('BARRA-104');
-        else if (action === 'bypass-m4-105') handleBypassM4('BARRA-105');
       });
     });
 
+    // Demos guiadas
     document.querySelectorAll('.preset-btn').forEach((btn) => {
       btn.addEventListener('click', () => runPreset(btn.dataset.preset));
     });
 
+    if (btnPauseDemo) btnPauseDemo.addEventListener('click', toggleDemoPause);
+    if (btnStepDemo) btnStepDemo.addEventListener('click', stepDemoOnce);
+
+    // Botones de reset en las pestañas
+    document.querySelectorAll('[data-reset-sim]').forEach((btn) => {
+      btn.addEventListener('click', resetSimulation);
+    });
+
+    // Filtros del histórico
     document.querySelectorAll('.filter-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
         state.activeFilter = btn.dataset.filter;
         document.querySelectorAll('.filter-btn').forEach((b) => {
-          b.className = 'filter-btn px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 border border-slate-200 hover:bg-slate-200 transition';
+          b.className = 'filter-btn px-2.5 py-1.5 rounded-lg bg-slate-100 text-slate-700 border border-slate-200 hover:bg-slate-200 transition';
         });
-        btn.className = 'filter-btn px-2.5 py-1 rounded-lg bg-slate-900 text-white border border-slate-900 transition';
+        btn.className = 'filter-btn px-2.5 py-1.5 rounded-lg bg-slate-900 text-white border border-slate-900 transition';
         applyHistoryFilter();
       });
     });
 
-    document.getElementById('btn-reset').addEventListener('click', resetSimulation);
     document.getElementById('btn-toggle-rfid-fault').addEventListener('click', (e) => {
       state.rfidWriteFailMode = !state.rfidWriteFailMode;
       if (state.rfidWriteFailMode) {
         e.target.textContent = '🛡️ Fallo escritura RFID: ON';
-        e.target.className = 'px-3 py-1.5 rounded-lg bg-red-600 hover:bg-red-700 text-white border border-red-700 transition';
-        setBanner('warning', 'SIMULACIÓN DE FALLO RFID ACTIVADA', 'Al cerrar M4 en modo RFID, el borrado del tag fallará y enviará el soporte a CUARENTENA.');
+        e.target.className = 'px-3 py-1.5 rounded-xl bg-red-600 hover:bg-red-700 text-white border border-red-700 text-xs font-bold transition';
+        setBanner('warning', 'SIMULACIÓN DE FALLO RFID ACTIVADA', 'Al cerrar M4, el borrado del tag fallará y enviará el soporte a CUARENTENA.');
       } else {
         e.target.textContent = '🛡️ Fallo escritura RFID: OFF';
-        e.target.className = 'px-3 py-1.5 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-300 transition';
+        e.target.className = 'px-3 py-1.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-300 text-xs font-bold transition';
         setBanner('info', 'FALLO RFID DESACTIVADO', 'El handshake de borrado/escritura RFID volverá a responder con ACK.');
       }
     });
     document.getElementById('btn-retry-rfid').addEventListener('click', retryQuarantinedCarriers);
     btnToggleServer.addEventListener('click', toggleServerConnectivity);
-    btnToggleCarrier.addEventListener('click', () => {
-      state.usePhysicalCarrier = !state.usePhysicalCarrier;
-      btnToggleCarrier.textContent = state.usePhysicalCarrier
-        ? '🧩 Modo: Soporte físico (RFID)'
-        : '🧩 Modo: Pegatina única';
-      renderBars();
-      setBanner(
-        'info',
-        state.usePhysicalCarrier ? 'SOPORTE FÍSICO RFID ACTIVADO' : 'MODO PEGATINA ÚNICA ACTIVADO',
-        state.usePhysicalCarrier
-          ? 'Cada barra recibe un soporte RFID libre del pool (PALET-01..03). Al completar M4, el RFID se resetea automáticamente y vuelve a estar disponible.'
-          : 'Vista clásica sin soporte físico reutilizable.'
-      );
-    });
 
     renderServerStatus();
     renderRfidPool();
+    updateDemoControls();
   </script>
 </body>
 </html>
-```[cite: 5]
